@@ -1,2 +1,5 @@
-Flask>=3.0
-gunicorn
+streamlit
+pandas
+numpy
+scikit-learn
+Pillow
