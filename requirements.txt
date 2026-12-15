@@ -1,5 +1,2 @@
-streamlit
-pandas
-numpy
-scikit-learn
-Pillow
+Flask>=3.0
+gunicorn
