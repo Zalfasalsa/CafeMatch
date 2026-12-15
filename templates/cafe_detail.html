@@ -1,0 +1,337 @@
+{% extends 'base.html' %}
+{% from 'base.html' import card with context %}
+
+{% block title %}{{ c.name }} · CafeMatch{% endblock %}
+
+{% block content %}
+
+<nav class="crumbs" aria-label="Jalur">
+  <a href="{{ url_for('index') }}">Jelajah</a>
+  <span>/</span>
+  <b>{{ c.name }}</b>
+</nav>
+
+<!-- Foto kafe -->
+{% set cover_colors = [28, 175, 195, 35, 160] %}
+<div class="cover big" style="--h: {{ cover_colors[c.id % 5] }};">
+  {% set photo = cafe_photo(c) %}
+  {% if photo %}
+    <img class="photo" src="{{ photo }}" alt="Foto {{ c.name }}" onerror="this.remove()">
+  {% else %}
+    <svg class="cupart"><use href="#i-cup"/></svg>
+  {% endif %}
+
+  <a class="tag {{ 'on' if c.open else 'off' }}"
+     href="{{ url_for('index', open_now=1) }}">
+    <i class="dot"></i>
+    {{ 'Buka sekarang' if c.open else 'Tutup' }}
+  </a>
+</div>
+
+<!-- Informasi utama -->
+<div class="titlerow">
+  <div>
+    <h1>{{ c.name }}</h1>
+    <p class="muted loc">
+      <svg class="ico"><use href="#i-pin"/></svg>
+      <span>{{ c.address or 'Pontianak' }}</span>
+    </p>
+  </div>
+
+  <div class="scorebox">
+    <a class="rate" href="#ulasan" title="Lihat ulasan">
+      <svg class="ico"><use href="#i-star"/></svg>
+      <b>{{ c.rating }}</b>
+      <span>{{ c.n }} ulasan</span>
+    </a>
+
+    {% if user %}
+      <a class="tag match inline" href="{{ url_for('recommendations') }}">
+        {{ c.match }}% cocok
+      </a>
+    {% endif %}
+  </div>
+</div>
+
+<!-- Tombol aksi -->
+<div class="actions">
+  <form method="post" action="{{ url_for('toggle_save', cafe_id=c.id) }}">
+    <button type="submit" class="btn {{ '' if saved else 'out' }}">
+      <svg class="ico heartico {{ 'on' if saved }}">
+        <use href="#i-heart"/>
+      </svg>
+      {{ 'Tersimpan, ketuk untuk hapus' if saved else 'Simpan kafe ini' }}
+    </button>
+  </form>
+
+  <a class="btn out" href="{{ maps }}" target="_blank" rel="noopener">
+    <svg class="ico"><use href="#i-pin"/></svg>
+    Buka di Google Maps
+  </a>
+
+  <a class="btn out" href="#beri-ulasan">Beri ulasan</a>
+
+  <a class="btn out" href="#menu">Lihat menu</a>
+
+  <button type="button" class="btn out" data-copy>
+    <svg class="ico"><use href="#i-link"/></svg>
+    Salin tautan
+  </button>
+</div>
+
+<p class="lead">{{ c.description }}</p>
+
+<!-- Informasi fasilitas dan harga -->
+<div class="facts">
+  <div>
+    <span>Jam buka</span>
+    <b>{{ c.open_time }} sampai {{ c.close_time }}</b>
+  </div>
+
+  <div>
+    <span>Kisaran harga</span>
+    <b>{{ c.price_min|rupiah }} sampai {{ c.price_max|rupiah }}</b>
+  </div>
+
+  <div>
+    <span>WiFi</span>
+    <b>Sekitar {{ c.wifi_mbps }} Mbps</b>
+  </div>
+
+  <div>
+    <span>Status</span>
+    <b class="{{ 'ok' if c.open else 'bad' }}">
+      {{ 'Buka sekarang' if c.open else 'Sedang tutup' }}
+    </b>
+  </div>
+</div>
+
+<!-- Fasilitas -->
+<h2>Fasilitas</h2>
+
+<div class="chips lg">
+  <span class="chip solid">WiFi</span>
+
+  {% for f in c.facilities %}
+    <a class="chip"
+       href="{{ url_for('index', fas=f) }}"
+       title="Cari kafe lain dengan {{ FAC_LABEL[f] }}">
+      {{ FAC_LABEL[f] }}
+    </a>
+  {% endfor %}
+</div>
+
+<!-- Rating aspek -->
+<h2>Rating per aspek</h2>
+
+<div class="aspects">
+  {% for k, v in c.aspects.items() %}
+    <div class="bar">
+      <span>{{ ASPECT_LABEL[k] }}</span>
+      <i>
+        {% set percentage = (v * 20)|int %}
+        <b style="width: {{ percentage }}%;"></b>
+      </i>
+      <span class="val">{{ v }}</span>
+    </div>
+  {% endfor %}
+</div>
+
+<p class="muted small">
+  Skor awal merupakan perkiraan dan dapat berubah berdasarkan ulasan pengunjung.
+</p>
+
+<!-- Daftar menu -->
+<h2 id="menu">Menu</h2>
+
+{% for cat, items in (menu or {}).items() %}
+  <h3 class="menucat">{{ cat }}</h3>
+
+  <ul class="menulist">
+    {% for m in items %}
+      <li>
+        <span>{{ m.name }}</span>
+        <b>
+          {% if m.price %}
+            {{ m.price|rupiah }}
+          {% else %}
+            Harga belum diketahui
+          {% endif %}
+        </b>
+      </li>
+    {% endfor %}
+  </ul>
+{% else %}
+  <p class="muted">Daftar menu kafe ini belum tersedia.</p>
+{% endfor %}
+
+{% if menu %}
+  <p class="muted small">
+    Daftar dan harga menu merupakan perkiraan, bukan daftar resmi kafe.
+    Silakan cek langsung ke kafe sebelum berkunjung.
+  </p>
+{% endif %}
+
+<!-- Form ulasan -->
+<h2 id="beri-ulasan">
+  {{ 'Ubah ulasanmu' if mine else 'Beri ulasan' }}
+</h2>
+
+{% if user %}
+
+<form method="post"
+      action="{{ url_for('review', cafe_id=c.id) }}"
+      class="reviewform">
+
+  <!-- Rating keseluruhan -->
+  <fieldset class="ratefield">
+    <legend>Rating keseluruhan</legend>
+
+    <div class="stars">
+      {% for n in [5, 4, 3, 2, 1] %}
+        <input
+          type="radio"
+          id="st{{ n }}"
+          name="rating"
+          value="{{ n }}"
+          {% if mine and mine['rating'] == n %}checked{% endif %}
+          {% if n == 5 and not mine %}required{% endif %}
+        >
+
+        <label for="st{{ n }}" title="{{ n }} bintang">
+          <svg><use href="#i-star"/></svg>
+        </label>
+      {% endfor %}
+    </div>
+  </fieldset>
+
+  <!-- Rating per aspek -->
+  <details class="more"
+    {% if mine and (mine['nugas'] or mine['wifi'] or mine['kopi']) %}
+      open
+    {% endif %}>
+
+    <summary>Nilai per aspek (opsional)</summary>
+
+    <div class="aspgrid">
+      {% for k in ['nugas', 'wifi', 'colokan', 'sepi', 'foto', 'kopi', 'harga'] %}
+
+        <div class="asprow">
+          <span>{{ ASPECT_LABEL[k] }}</span>
+
+          <div class="nums">
+            {% for n in range(1, 6) %}
+              <label>
+                <input
+                  type="radio"
+                  name="{{ k }}"
+                  value="{{ n }}"
+                  {% if mine and mine[k] == n %}checked{% endif %}
+                >
+                <span>{{ n }}</span>
+              </label>
+            {% endfor %}
+          </div>
+        </div>
+
+      {% endfor %}
+    </div>
+  </details>
+
+  <!-- Komentar -->
+  <label class="field">
+    Catatan singkat
+
+    <textarea
+      name="comment"
+      rows="3"
+      maxlength="500"
+      placeholder="Ceritakan pengalamanmu di sini"
+    >{{ mine['comment'] if mine else '' }}</textarea>
+  </label>
+
+  <div>
+    <button type="submit" class="btn">
+      {{ 'Simpan perubahan' if mine else 'Kirim ulasan' }}
+    </button>
+  </div>
+
+</form>
+
+{% else %}
+
+<div class="callout">
+  <p>Masuk untuk memberi ulasan dan menyimpan kafe.</p>
+
+  <div class="row2">
+    <a class="btn" href="{{ url_for('login', next=request.path) }}">
+      Masuk
+    </a>
+
+    <a class="btn out" href="{{ url_for('register') }}">
+      Buat akun
+    </a>
+  </div>
+</div>
+
+{% endif %}
+
+<!-- Daftar ulasan -->
+<h2 id="ulasan">Ulasan ({{ reviews|length }})</h2>
+
+{% for r in reviews %}
+
+  <div class="rev">
+    <div class="revhead">
+
+      <span class="avatar sm">
+        {{ r['user_name'][:1]|upper }}
+      </span>
+
+      <b>{{ r['user_name'] }}</b>
+
+      <span class="starsline"
+            aria-label="{{ r['rating'] }} dari 5">
+
+        {% for n in range(5) %}
+          <svg class="{{ 'on' if n < r['rating'] }}">
+            <use href="#i-star"/>
+          </svg>
+        {% endfor %}
+
+      </span>
+
+      <span class="muted small">
+        {{ r['created_at'] }}
+      </span>
+
+    </div>
+
+    {% if r['comment'] %}
+      <p>{{ r['comment'] }}</p>
+    {% endif %}
+  </div>
+
+{% else %}
+
+  <p class="muted">
+    Belum ada ulasan.
+    <a href="#beri-ulasan">Jadilah yang pertama.</a>
+  </p>
+
+{% endfor %}
+
+<!-- Kafe serupa -->
+{% if similar %}
+
+  <h2>Kafe serupa</h2>
+
+  <div class="grid">
+    {% for s in similar %}
+      {{ card(s, user) }}
+    {% endfor %}
+  </div>
+
+{% endif %}
+
+{% endblock %}

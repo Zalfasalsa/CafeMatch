@@ -1,0 +1,17 @@
+{% extends 'base.html' %}
+{% from 'base.html' import card with context %}
+{% block title %}Untuk kamu · CafeMatch{% endblock %}
+{% block content %}
+<div class="pagehead"><h1>Untuk kamu</h1>
+{% if cafes %}<p class="muted">Diurutkan dari seleramu dan kafe yang kamu simpan atau beri rating tinggi.</p>{% endif %}</div>
+{% if cafes %}
+  <div class="grid">{% for c in cafes %}{{ card(c, user) }}{% endfor %}</div>
+{% else %}
+  <div class="empty">
+    <svg class="emptyart"><use href="#i-cup"/></svg>
+    <h2>Belum ada data seleramu</h2>
+    <p class="muted">Pilih tujuanmu ke kafe, atau simpan dan beri rating beberapa kafe dulu.</p>
+    <div class="row2"><a class="btn" href="{{ url_for('profile') }}">Pilih seleramu</a><a class="btn out" href="{{ url_for('index') }}">Jelajahi kafe</a></div>
+  </div>
+{% endif %}
+{% endblock %}

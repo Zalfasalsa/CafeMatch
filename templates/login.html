@@ -1,0 +1,15 @@
+{% extends 'base.html' %}
+{% block title %}Masuk · CafeMatch{% endblock %}
+{% block content %}
+<div class="authcard">
+  <svg class="authlogo"><use href="#i-cup"/></svg>
+  <h1>Masuk</h1>
+  <p class="muted">Lanjutkan ke rekomendasi kafe yang disesuaikan untukmu.</p>
+  <form method="post" class="stack">
+    <label>Email<input type="email" name="email" required autocomplete="email" placeholder="nama@email.com"></label>
+    <label>Kata sandi<span class="pwwrap"><input type="password" name="password" required autocomplete="current-password"><button type="button" data-toggle-pw>Tampilkan</button></span></label>
+    <button class="btn block">Masuk</button>
+  </form>
+  <p class="muted alt">Belum punya akun? <a href="{{ url_for('register') }}">Daftar</a></p>
+</div>
+{% endblock %}

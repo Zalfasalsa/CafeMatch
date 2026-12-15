@@ -1,0 +1,29 @@
+{% extends 'base.html' %}
+{% from 'base.html' import card with context %}
+{% block title %}Profil · CafeMatch{% endblock %}
+{% block content %}
+<div class="pagehead profilehead"><span class="avatar lg">{{ user['name'][:1]|upper }}</span><div><h1>{{ user['name'] }}</h1><p class="muted">{{ user['email'] }}</p></div></div>
+<form method="post" class="prefform">
+  <label class="field">Nama<input name="name" value="{{ user['name'] }}"></label>
+  <fieldset><legend>Biasanya kamu ke kafe untuk apa?</legend>
+    <div class="pills">
+    {% for k, v in PURPOSE_LABEL.items() %}
+      <label class="pill"><input type="checkbox" name="prefs" value="{{ k }}" {{ 'checked' if k in prefs }}><span>{{ v }}</span></label>
+    {% endfor %}
+    </div></fieldset>
+  <div><button class="btn">Simpan profil</button></div>
+</form>
+
+<h2>Kafe tersimpan ({{ saved|length }})</h2>
+<div class="grid">{% for c in saved %}{{ card(c, user) }}{% else %}
+  <div class="empty slim"><p class="muted">Belum ada kafe tersimpan. Ketuk ikon hati pada kafe mana pun.</p><a class="btn out" href="{{ url_for('index') }}">Jelajahi kafe</a></div>{% endfor %}</div>
+
+<h2>Ulasanku ({{ mine|length }})</h2>
+{% for r in mine %}
+<div class="rev"><div class="revhead"><a href="{{ url_for('cafe_detail', cafe_id=r['cafe_id']) }}"><b>{{ r['cafe_name'] }}</b></a>
+  <span class="starsline" aria-label="{{ r['rating'] }} dari 5">{% for n in range(5) %}<svg class="{{ 'on' if n < r['rating'] }}"><use href="#i-star"/></svg>{% endfor %}</span>
+  <span class="muted small">{{ r['created_at'] }}</span>
+  <a class="small editlink" href="{{ url_for('cafe_detail', cafe_id=r['cafe_id']) }}#beri-ulasan">Ubah</a></div>
+  {% if r['comment'] %}<p>{{ r['comment'] }}</p>{% endif %}</div>
+{% else %}<p class="muted">Kamu belum memberi ulasan. <a href="{{ url_for('index') }}">Cari kafe untuk diulas</a>.</p>{% endfor %}
+{% endblock %}

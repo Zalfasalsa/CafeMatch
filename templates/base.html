@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}CafeMatch Pontianak{% endblock %}</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600;9..144,700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-cup" viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M14 26h32v10a14 14 0 0 1-14 14h-4A14 14 0 0 1 14 36z"/><path d="M46 29h3.5a5.5 5.5 0 0 1 0 11H44"/><path d="M9 56h42"/><path d="M24 9c-3 4 3 6 0 11M34 9c-3 4 3 6 0 11"/>
+  </symbol>
+  <symbol id="i-heart" viewBox="0 0 24 24"><path d="M12 21s-7.2-4.6-9.5-9.2A5.5 5.5 0 0 1 12 6.2a5.5 5.5 0 0 1 9.5 5.6C19.2 16.4 12 21 12 21z"/></symbol>
+  <symbol id="i-star" viewBox="0 0 24 24"><polygon points="12.00,2.00 14.47,8.60 21.51,8.91 15.99,13.30 17.88,20.09 12.00,16.20 6.12,20.09 8.01,13.30 2.49,8.91 9.53,8.60" stroke-linejoin="round" stroke="currentColor" stroke-width="1.2"/></symbol>
+  <symbol id="i-pin" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s-7-6.100-7-11a7 7 0 0 1 14 0c0 4.900-7 11-7 11z"/><circle cx="12" cy="10" r="2.500"/></symbol>
+  <symbol id="i-link" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 14a4 4 0 0 0 5.700 0l3-3a4 4 0 0 0-5.700-5.700l-1 1"/><path d="M14 10a4 4 0 0 0-5.700 0l-3 3a4 4 0 0 0 5.700 5.700l1-1"/></symbol>
+</svg>
+
+<header class="nav">
+  <a class="brand" href="{{ url_for('index') }}"><svg class="logo"><use href="#i-cup"/></svg>CafeMatch</a>
+  <nav aria-label="Menu utama">
+    <a href="{{ url_for('index') }}" class="{{ 'active' if request.endpoint in ('index', 'cafe_detail') }}">Jelajah</a>
+    {% if user %}
+      <a href="{{ url_for('recommendations') }}" class="{{ 'active' if request.endpoint == 'recommendations' }}">Untuk kamu</a>
+      <a href="{{ url_for('profile') }}" class="who {{ 'active' if request.endpoint == 'profile' }}"><span class="avatar">{{ user['name'][:1]|upper }}</span><span class="wname">{{ user['name'] }}</span></a>
+      <a href="{{ url_for('logout') }}" class="quiet">Keluar</a>
+    {% else %}
+      <a href="{{ url_for('login') }}" class="{{ 'active' if request.endpoint == 'login' }}">Masuk</a>
+      <a class="btn small" href="{{ url_for('register') }}">Daftar</a>
+    {% endif %}
+  </nav>
+</header>
+<main class="wrap">
+  {% with msgs = get_flashed_messages() %}{% for m in msgs %}<div class="flash" role="status"><span>{{ m }}</span><button type="button" class="x" aria-label="Tutup pesan">×</button></div>{% endfor %}{% endwith %}
+  {% block content %}{% endblock %}
+</main>
+<footer class="foot">
+  <div class="foot-links">
+    <a href="{{ url_for('index') }}">Jelajah</a>
+    <a href="{{ url_for('index', open_now=1) }}">Buka sekarang</a>
+    <a href="{{ url_for('index', purpose='nugas') }}">Tempat nugas</a>
+    <a href="{{ url_for('index', sort='price') }}">Paling hemat</a>
+    <a href="#top" class="totop">Ke atas</a>
+  </div>
+  <p>CafeMatch Pontianak. Jam buka, harga, dan fasilitas adalah perkiraan, cek langsung ke kafenya.</p>
+</footer>
+<script>
+document.addEventListener('click', e => {
+  const x = e.target.closest('.flash .x'); if (x) x.parentElement.remove();
+  const pw = e.target.closest('[data-toggle-pw]');
+  if (pw) { const i = pw.parentElement.querySelector('input'); const show = i.type === 'password';
+    i.type = show ? 'text' : 'password'; pw.textContent = show ? 'Sembunyikan' : 'Tampilkan'; }
+  const cp = e.target.closest('[data-copy]');
+  if (cp) { const old = cp.innerHTML;
+    (navigator.clipboard ? navigator.clipboard.writeText(location.href) : Promise.reject())
+      .then(() => { cp.textContent = 'Tautan tersalin'; setTimeout(() => cp.innerHTML = old, 1800); })
+      .catch(() => prompt('Salin tautan ini:', location.href)); }
+});
+</script>
+</body>
+</html>
+
+{# Kartu kafe, dipakai di beberapa halaman: {% from 'base.html' import card %} #}
+{% macro card(c, user, km=False) %}
+<article class="card">
+  <a class="stretch" href="{{ url_for('cafe_detail', cafe_id=c.id) }}" aria-label="Lihat {{ c.name }}"></a>
+  <div class="cover" style="--h:{{ [28, 175, 195, 35, 160][c.id % 5] }}">
+    {% set photo = cafe_photo(c) %}
+    {% if photo %}<img class="photo" src="{{ photo }}" alt="Foto {{ c.name }}" loading="lazy" onerror="this.remove()">{% else %}<svg class="cupart"><use href="#i-cup"/></svg>{% endif %}
+    <a class="tag {{ 'on' if c.open else 'off' }}" href="{{ url_for('index', open_now=1) }}" title="Tampilkan semua kafe yang buka sekarang"><i class="dot"></i>{{ 'Buka' if c.open else 'Tutup' }}</a>
+    {% if user %}<a class="tag match" href="{{ url_for('recommendations') }}" title="Lihat semua rekomendasi untukmu">{{ c.match }}% cocok</a>{% endif %}
+    <form method="post" action="{{ url_for('toggle_save', cafe_id=c.id) }}" class="savef">
+      <button class="heart {{ 'on' if c.id in saved_ids }}" aria-label="{{ 'Hapus dari tersimpan' if c.id in saved_ids else 'Simpan kafe' }}" title="{{ 'Hapus dari tersimpan' if c.id in saved_ids else 'Simpan kafe' }}"><svg><use href="#i-heart"/></svg></button>
+    </form>
+  </div>
+  <div class="cbody">
+    <h3>{{ c.name }}</h3>
+    <p class="muted loc"><svg class="ico"><use href="#i-pin"/></svg><span>{{ c.address or 'Pontianak' }}</span>{% if km and c.distance is not none %}<b class="km"> · {{ '%.1f'|format(c.distance) }} km</b>{% endif %}</p>
+    <div class="chips">
+      <a class="chip star" href="{{ url_for('cafe_detail', cafe_id=c.id) }}#ulasan" title="Lihat ulasan"><svg class="ico"><use href="#i-star"/></svg>{{ c.rating }}</a>
+      <a class="chip" href="{{ url_for('index', sort='price') }}" title="Urutkan dari yang termurah">{{ c.price_min|rupiah }}+</a>
+      {% for f in c.facilities[:3] %}<a class="chip" href="{{ url_for('index', fas=f) }}" title="Cari kafe dengan {{ FAC_LABEL[f] }}">{{ FAC_LABEL[f] }}</a>{% endfor %}
+    </div>
+    {% if c.reason %}<p class="why">{{ c.reason }}</p>{% endif %}
+  </div>
+</article>
+{% endmacro %}

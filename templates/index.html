@@ -1,0 +1,86 @@
+{% extends 'base.html' %}
+{% from 'base.html' import card with context %}
+{% block content %}
+{% set active = sel.q or sel.purpose or sel.facs or sel.open_now or sel.has_loc %}
+<form class="explore" method="get" id="f">
+  <section class="hero">
+    <div class="eq" aria-hidden="true"><i class="sun"></i><span class="eqline"></span><em>Garis Khatulistiwa</em></div>
+    <h1>Halo{% if user %}, {{ user['name'] }}{% endif %}.<br>Mau ngopi di mana hari ini?</h1>
+    <p>Kafe dan warkop di Pontianak, diurutkan sesuai seleramu.</p>
+    <div class="searchbar">
+      <input type="search" name="q" value="{{ sel.q }}" placeholder="Cari nama atau suasana kafe" aria-label="Cari kafe">
+      <button class="btn gold">Cari</button>
+      <button type="button" class="btn ghost" id="near"><svg class="ico"><use href="#i-pin"/></svg>Terdekat dari saya</button>
+    </div>
+  </section>
+
+  <section class="panel" aria-label="Filter">
+    <div class="group">
+      <span class="glabel">Tujuan</span>
+      <div class="pills">
+        <label class="pill"><input type="radio" name="purpose" value="" {{ 'checked' if not sel.purpose }} onchange="this.form.submit()"><span>Semua</span></label>
+        {% for k, v in PURPOSE_LABEL.items() %}<label class="pill"><input type="radio" name="purpose" value="{{ k }}" {{ 'checked' if sel.purpose == k }} onchange="this.form.submit()"><span>{{ v }}</span></label>{% endfor %}
+      </div>
+    </div>
+    <div class="group">
+      <span class="glabel">Fasilitas</span>
+      <div class="pills">
+        <label class="pill"><input type="checkbox" name="open_now" value="1" {{ 'checked' if sel.open_now }} onchange="this.form.submit()"><span>Buka sekarang</span></label>
+        {% for k, v in FAC_LABEL.items() %}
+        <label class="pill"><input type="checkbox" name="fas" value="{{ k }}" {{ 'checked' if k in sel.facs }} onchange="this.form.submit()"><span>{{ v }}</span></label>
+        {% endfor %}
+      </div>
+    </div>
+  </section>
+
+  <div class="toolbar">
+    <p class="count"><b>{{ cafes|length }}</b> kafe ditemukan{% if sel.has_loc %}, dari yang terdekat dengan lokasimu{% endif %}</p>
+    <div class="tools">
+      {% if active %}<a class="reset" href="{{ url_for('index') }}">Reset filter</a>{% endif %}
+      <label class="sortlbl">Urutkan
+        <select name="sort" id="sort" onchange="sortChanged(this)">
+          <option value="score" {{ 'selected' if sel.sort == 'score' }}>Paling cocok</option>
+          <option value="rating" {{ 'selected' if sel.sort == 'rating' }}>Rating tertinggi</option>
+          <option value="price" {{ 'selected' if sel.sort == 'price' }}>Termurah</option>
+          <option value="distance" {{ 'selected' if sel.sort == 'distance' }}>Terdekat</option>
+        </select>
+      </label>
+    </div>
+  </div>
+  <input type="hidden" name="lat" id="lat" value="{{ sel.lat }}"><input type="hidden" name="lng" id="lng" value="{{ sel.lng }}">
+</form>
+
+{% if sel.sort == 'distance' and not sel.has_loc %}
+  <div class="flash" role="status"><span>Lokasi belum aktif, jadi urutan jarak belum tersedia. Ketuk "Terdekat dari saya" dan izinkan lokasi di browser.</span><button type="button" class="x" aria-label="Tutup pesan">×</button></div>
+{% endif %}
+
+<div class="grid">
+  {% for c in cafes %}{{ card(c, user, sel.has_loc) }}{% else %}
+  <div class="empty">
+    <svg class="emptyart"><use href="#i-cup"/></svg>
+    <h2>Belum ada kafe yang cocok</h2>
+    <p class="muted">Coba kurangi filter atau ganti kata kunci pencarian.</p>
+    <a class="btn" href="{{ url_for('index') }}">Reset filter</a>
+  </div>{% endfor %}
+</div>
+
+<script>
+// Fitur lokasi butuh HTTPS atau localhost.
+function locate() {
+  if (!navigator.geolocation) return alert('Browser ini tidak mendukung lokasi.');
+  const btn = document.getElementById('near'); btn.disabled = true; btn.lastChild.textContent = 'Mencari lokasi...';
+  navigator.geolocation.getCurrentPosition(p => {
+    document.getElementById('lat').value = p.coords.latitude;
+    document.getElementById('lng').value = p.coords.longitude;
+    document.getElementById('sort').value = 'distance';
+    document.getElementById('f').submit();
+  }, () => { btn.disabled = false; btn.lastChild.textContent = 'Terdekat dari saya';
+    alert('Izin lokasi ditolak. Aktifkan lewat ikon gembok di address bar.'); }, {timeout: 10000});
+}
+document.getElementById('near').onclick = locate;
+function sortChanged(sel) {
+  if (sel.value === 'distance' && !document.getElementById('lat').value) return locate();
+  sel.form.submit();
+}
+</script>
+{% endblock %}

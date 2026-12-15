@@ -1,0 +1,16 @@
+{% extends 'base.html' %}
+{% block title %}Daftar · CafeMatch{% endblock %}
+{% block content %}
+<div class="authcard">
+  <svg class="authlogo"><use href="#i-cup"/></svg>
+  <h1>Buat akun</h1>
+  <p class="muted">Simpan kafe favorit, beri ulasan, dan dapatkan rekomendasi pribadi.</p>
+  <form method="post" class="stack">
+    <label>Nama<input name="name" required autocomplete="name"></label>
+    <label>Email<input type="email" name="email" required autocomplete="email" placeholder="nama@email.com"></label>
+    <label>Kata sandi (minimal 8 karakter)<span class="pwwrap"><input type="password" name="password" required minlength="8" autocomplete="new-password"><button type="button" data-toggle-pw>Tampilkan</button></span></label>
+    <button class="btn block">Daftar</button>
+  </form>
+  <p class="muted alt">Sudah punya akun? <a href="{{ url_for('login') }}">Masuk</a></p>
+</div>
+{% endblock %}
